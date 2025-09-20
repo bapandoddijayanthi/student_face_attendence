@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Admin Panel - Attendance</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background: linear-gradient(to right, #e0f7fa, #80deea);
+            margin: 0;
+            padding: 30px;
+        }
+
+        h2 {
+            text-align: center;
+            font-size: 32px;
+            color: #0d47a1;
+            margin-bottom: 20px;
+        }
+
+        .btn {
+            display: inline-block;
+            background: #039be5;
+            color: white;
+            padding: 12px 25px;
+            text-decoration: none;
+            border-radius: 8px;
+            font-weight: bold;
+            margin: 10px auto;
+            transition: all 0.3s ease;
+        }
+
+        .btn:hover {
+            background: #0277bd;
+            transform: scale(1.05) rotate(-1deg);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        }
+
+        table {
+            width: 90%;
+            margin: 30px auto;
+            border-collapse: collapse;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #ddd;
+            text-align: center;
+            font-size: 16px;
+        }
+
+        th {
+            background-color: #0288d1;
+            color: white;
+        }
+
+        tr:hover {
+            background-color: #e1f5fe;
+            transition: background 0.3s ease;
+            transform: scale(1.005);
+        }
+
+        #chart-container, #pieChart, #lineChart {
+            max-width: 90%;
+            margin: 40px auto;
+        }
+
+        canvas {
+            background: #fff;
+            border-radius: 10px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            padding: 20px;
+        }
+    </style>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+
+    <h2>📊 Admin Panel - All Students' Attendance</h2>
+    <div style="text-align:center;">
+        <a href="/export" class="btn">⬇ Export to CSV</a>
+        <a href="/" class="btn">🏠 Home</a>
+        <a href="/logout" class="btn">🔐 Logout</a>
+    </div>
+
+    <table>
+        <tr>
+            <th>Username</th>
+            <th>Date</th>
+            <th>Time</th>
+        </tr>
+        {% for u, d, t in records %}
+        <tr>
+            <td>{{ u }}</td>
+            <td>{{ d }}</td>
+            <td>{{ t }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+
+    <div id="chart-container">
+        <canvas id="attendanceChart"></canvas>
+    </div>
+
+    <div>
+        <canvas id="pieChart"></canvas>
+    </div>
+
+    <div>
+        <canvas id="lineChart"></canvas>
+    </div>
+
+    <script>
+        const ctx = document.getElementById('attendanceChart').getContext('2d');
+        const rawData = {{ records|tojson }};
+        const userCounts = {};
+
+        rawData.forEach(([username]) => {
+            if (!userCounts[username]) userCounts[username] = 0;
+            userCounts[username]++;
+        });
+
+        new Chart(ctx, {
+            type: 'bar',
+            data: {
+                labels: Object.keys(userCounts),
+                datasets: [{
+                    label: 'Attendance Count',
+                    data: Object.values(userCounts),
+                    backgroundColor: '#4caf50',
+                    borderRadius: 8,
+                }]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Attendance Count per Student',
+                        color: '#333',
+                        font: {
+                            size: 20,
+                            weight: 'bold'
+                        }
+                    },
+                    legend: { display: false }
+                }
+            }
+        });
+
+        const pieCtx = document.getElementById('pieChart').getContext('2d');
+        new Chart(pieCtx, {
+            type: 'pie',
+            data: {
+                labels: Object.keys(userCounts),
+                datasets: [{
+                    data: Object.values(userCounts),
+                    backgroundColor: ['#f44336', '#2196f3', '#ff9800', '#9c27b0', '#4caf50', '#00bcd4'],
+                }]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Attendance Share by Student',
+                        font: { size: 18 }
+                    }
+                }
+            }
+        });
+
+        const lineCtx = document.getElementById('lineChart').getContext('2d');
+        const dateCounts = {};
+
+        rawData.forEach(([_, date]) => {
+            if (!dateCounts[date]) dateCounts[date] = 0;
+            dateCounts[date]++;
+        });
+
+        new Chart(lineCtx, {
+            type: 'line',
+            data: {
+                labels: Object.keys(dateCounts),
+                datasets: [{
+                    label: 'Total Attendances per Day',
+                    data: Object.values(dateCounts),
+                    fill: true,
+                    borderColor: '#0288d1',
+                    backgroundColor: 'rgba(2,136,209,0.2)',
+                    tension: 0.4,
+                    pointRadius: 5,
+                    pointHoverRadius: 8
+                }]
+            },
+            options: {
+                plugins: {
+                    title: {
+                        display: true,
+                        text: 'Attendance Trends Over Time',
+                        font: { size: 18 }
+                    }
+                }
+            }
+        });
+    </script>
+</body>
+</html>
